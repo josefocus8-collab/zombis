@@ -130,8 +130,8 @@ function cargarVoces(){
   vozES = v.find(x=>/es[-_]ES/i.test(x.lang)) || v.find(x=>/^es/i.test(x.lang)) || null;
 }
 if (window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged = cargarVoces; }
-function decir(texto, fantasma){
-  ultimaFrase = texto; ultimoFantasma = !!fantasma;
+function decir(texto, fantasma, velocidad){
+  ultimaFrase = texto; ultimoFantasma = !!fantasma; ultimaVel = velocidad;
   if (!window.speechSynthesis) return;
   try{
     speechSynthesis.cancel();
@@ -139,13 +139,13 @@ function decir(texto, fantasma){
     partes.forEach(t=>{
       const u = new SpeechSynthesisUtterance(t.replace(/[🦇🔑🔧🕯️🌙⚙️🕸️🐈‍⬛🔩👻🔦💡]/gu,""));
       u.lang = "es-ES"; if (vozES) u.voice = vozES;
-      u.pitch = fantasma ? 0.35 : 1; u.rate = fantasma ? 0.8 : 1;
+      u.pitch = fantasma ? 0.35 : 1; u.rate = velocidad || (fantasma ? 0.8 : 1);
       speechSynthesis.speak(u);
     });
   }catch(e){}
 }
-let ultimoFantasma = false;
-$("btnVoice").onclick = () => decir(ultimaFrase, ultimoFantasma);
+let ultimoFantasma = false, ultimaVel;
+$("btnVoice").onclick = () => decir(ultimaFrase, ultimoFantasma, ultimaVel);
 
 let AC = null, dron = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
@@ -351,8 +351,19 @@ function prueba2(){
     radarFantasma(palabra=>{
       sMiedo();
       if($("radarAyuda")) $("radarAyuda").style.display="none";
-      $("radarRes").innerHTML = `<div class="card fade" style="border-color:var(--ecto)"><p>El fantasma ha escrito en el aire:</p><p style="font-size:40px;font-weight:900;letter-spacing:3px;color:var(--ecto)">${palabra}</p><p>📢 Díselo a Hugo.</p></div><button class="btn german" id="hecho">HUGO LO HA COMPROBADO</button>`;
-      decir("El fantasma ha escrito una palabra: "+palabra+". Díselo a Hugo.", false);
+      const letras = palabra.split("").map((l,i)=>`<span style="display:inline-block;animation:fadein .4s ${i*0.25}s both">${l}</span>`).join("");
+      $("radarRes").innerHTML = `<div class="card fade" style="border-color:var(--ecto);border-width:3px">
+        <p style="font-size:24px;font-weight:900;color:var(--warn)">🔑 ¡PISTA SECRETA!</p>
+        <p>El fantasma ha escrito una palabra en el aire:</p>
+        <p style="font-size:44px;font-weight:900;letter-spacing:4px;color:var(--ecto);margin:8px 0">${letras}</p>
+        <p>📢 <b>Ve con Hugo y dile esta palabra.</b><br>Él la comprobará en su libro.</p></div>
+        <button class="btn sec" id="oirPal">🔊 Oír la palabra otra vez</button>
+        <button class="btn german" id="hecho">HUGO LO HA COMPROBADO</button>`;
+      const silabas = palabra==="GUANTERA" ? "Guan... te... ra" : palabra.split("").join("... ");
+      const leer = () => decir(`¡Lo has atrapado! El fantasma te ha dejado una pista secreta. Escucha bien. La palabra es: ${silabas}. ${palabra}. Ve con Hugo y dile la palabra: ${palabra}.`, false, 0.8);
+      setTimeout(()=>$("radarRes").scrollIntoView({behavior:"smooth",block:"center"}), 100);
+      setTimeout(leer, 600);
+      $("oirPal").onclick = leer;
       $("hecho").onclick=()=>avanzar();
     });
   } else {
@@ -375,23 +386,25 @@ function prueba2(){
 let radarRAF=null;
 function radarFantasma(alEncontrar){
   const objetivo = Math.random()*360;
-  const ZONA = 35;            // grados de margen alrededor del fantasma
+  const ZONA = 45;            // grados de margen alrededor del fantasma
   const MANTENER = 1000;      // ms quieto dentro de la zona
-  let rumbo=null, ultAbs=0, ultimo=0, quieto=0, hecho=false, sinSensor=true, simulado=0, prev=performance.now();
-  // Usar UNA sola fuente de orientación (absoluta si existe) y suavizarla
+  let rumbo=null, ultimo=0, quieto=0, hecho=false, sinSensor=true, simulado=0, prev=performance.now();
+  // Usar UNA sola fuente de orientación y suavizarla.
+  // Preferimos la RELATIVA (giroscopio): la brújula (absoluta) se vuelve loca cerca de coches y metal.
   const aplicar = a => {
     if(rumbo===null){ rumbo=a; return; }
     const d=((a-rumbo+540)%360)-180; rumbo=(rumbo+d*0.35+360)%360;
   };
-  const onAbs = e => { if(e.alpha==null) return; ultAbs=performance.now(); sinSensor=false; aplicar(e.alpha); };
-  const onRel = e => { if(e.alpha==null) return; if(performance.now()-ultAbs<1000) return; sinSensor=false; aplicar(e.alpha); };
+  let ultRel=0;
+  const onRel = e => { if(e.alpha==null) return; ultRel=performance.now(); sinSensor=false; aplicar(e.alpha); };
+  const onAbs = e => { if(e.alpha==null) return; if(performance.now()-ultRel<1000) return; sinSensor=false; aplicar(e.alpha); };
   window.addEventListener("deviceorientationabsolute", onAbs);
   window.addEventListener("deviceorientation", onRel);
   const fin = () => { window.removeEventListener("deviceorientationabsolute", onAbs); window.removeEventListener("deviceorientation", onRel); cancelAnimationFrame(radarRAF); };
   const inicio = performance.now();
   const encontrado = () => { if(hecho) return; hecho=true; fin(); $("radar").style.boxShadow="0 0 60px var(--ecto)"; $("radarMsg").textContent="¡FANTASMA ENCONTRADO!"; alEncontrar(AJUSTES.palabraGuantera); };
-  // Ayuda: si en 40 s no lo encuentra, aparece un botón
-  setTimeout(()=>{ if(!hecho && $("radarAyuda")){ $("radarAyuda").style.display="block"; $("radarAyuda").onclick=encontrado; } }, 40000);
+  // Ayuda: si en 25 s no lo encuentra, aparece un botón
+  setTimeout(()=>{ if(!hecho && $("radarAyuda")){ $("radarAyuda").style.display="block"; $("radarAyuda").onclick=encontrado; } }, 25000);
   const bucle = t => {
     if(!$("radar")){ fin(); return; }
     radarRAF = requestAnimationFrame(bucle);
