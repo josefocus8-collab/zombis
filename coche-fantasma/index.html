@@ -339,15 +339,18 @@ function filasLibro(){
 /* ---- Prueba 2: estantería. Germán busca con el radar girando; Hugo confirma la palabra ---- */
 function prueba2(){
   if(!esHugo()){
-    pista("Gira despacio sobre ti mismo con el móvil delante. Cuando pite muy rápido, quédate quieto.");
+    pista("Gira muy despacio sobre ti mismo con el móvil delante. Cuando la pantalla se ponga verde, quédate quieto un segundo.");
     pintar(`<h2>📡 Radar de fantasmas</h2>
-    <p>Gira <b>despacio</b> sobre ti mismo. Cuando el radar pite muy rápido, <b>quédate quieto</b>.</p>
+    <p>Sujeta el móvil delante de ti y gira <b>muy despacio</b> sobre ti mismo. Cuando el radar se ponga <b>VERDE</b>, quédate <b>quieto</b> hasta que se llene la barra.</p>
     <div class="radar" id="radar"><div class="sweep"></div><div class="blip" id="blip"></div></div>
+    <p id="radarMsg" style="font-weight:800;color:var(--ecto)">Frío… gira despacio sobre ti mismo</p>
     <div class="meter"><div id="radarBar"></div></div>
+    <button class="btn sec" id="radarAyuda" style="display:none">🆘 No lo encuentro (ayuda de un adulto)</button>
     <div id="radarRes"></div>`);
-    decir("Radar activado. Gira despacio sobre ti mismo hasta que pite muy rápido. Entonces, quédate quieto.");
+    decir("Radar activado. Gira muy despacio sobre ti mismo. Cuando la pantalla se ponga verde, quédate quieto hasta que se llene la barra.");
     radarFantasma(palabra=>{
       sMiedo();
+      if($("radarAyuda")) $("radarAyuda").style.display="none";
       $("radarRes").innerHTML = `<div class="card fade" style="border-color:var(--ecto)"><p>El fantasma ha escrito en el aire:</p><p style="font-size:40px;font-weight:900;letter-spacing:3px;color:var(--ecto)">${palabra}</p><p>📢 Díselo a Hugo.</p></div><button class="btn german" id="hecho">HUGO LO HA COMPROBADO</button>`;
       decir("El fantasma ha escrito una palabra: "+palabra+". Díselo a Hugo.", false);
       $("hecho").onclick=()=>avanzar();
@@ -372,28 +375,47 @@ function prueba2(){
 let radarRAF=null;
 function radarFantasma(alEncontrar){
   const objetivo = Math.random()*360;
-  let rumbo=null, ultimo=0, quieto=0, hecho=false, sinSensor=true, simulado=0;
-  const onOri = e => { if(e.alpha!=null){ rumbo = e.alpha; sinSensor=false; } };
-  window.addEventListener("deviceorientationabsolute", onOri);
-  window.addEventListener("deviceorientation", onOri);
-  const fin = () => { window.removeEventListener("deviceorientationabsolute", onOri); window.removeEventListener("deviceorientation", onOri); cancelAnimationFrame(radarRAF); };
+  const ZONA = 35;            // grados de margen alrededor del fantasma
+  const MANTENER = 1000;      // ms quieto dentro de la zona
+  let rumbo=null, ultAbs=0, ultimo=0, quieto=0, hecho=false, sinSensor=true, simulado=0, prev=performance.now();
+  // Usar UNA sola fuente de orientación (absoluta si existe) y suavizarla
+  const aplicar = a => {
+    if(rumbo===null){ rumbo=a; return; }
+    const d=((a-rumbo+540)%360)-180; rumbo=(rumbo+d*0.35+360)%360;
+  };
+  const onAbs = e => { if(e.alpha==null) return; ultAbs=performance.now(); sinSensor=false; aplicar(e.alpha); };
+  const onRel = e => { if(e.alpha==null) return; if(performance.now()-ultAbs<1000) return; sinSensor=false; aplicar(e.alpha); };
+  window.addEventListener("deviceorientationabsolute", onAbs);
+  window.addEventListener("deviceorientation", onRel);
+  const fin = () => { window.removeEventListener("deviceorientationabsolute", onAbs); window.removeEventListener("deviceorientation", onRel); cancelAnimationFrame(radarRAF); };
   const inicio = performance.now();
+  const encontrado = () => { if(hecho) return; hecho=true; fin(); $("radar").style.boxShadow="0 0 60px var(--ecto)"; $("radarMsg").textContent="¡FANTASMA ENCONTRADO!"; alEncontrar(AJUSTES.palabraGuantera); };
+  // Ayuda: si en 40 s no lo encuentra, aparece un botón
+  setTimeout(()=>{ if(!hecho && $("radarAyuda")){ $("radarAyuda").style.display="block"; $("radarAyuda").onclick=encontrado; } }, 40000);
   const bucle = t => {
     if(!$("radar")){ fin(); return; }
     radarRAF = requestAnimationFrame(bucle);
     if(hecho) return;
+    const dt = Math.min(100, t-prev); prev=t;
     let dif;
-    if(sinSensor){ // sin brújula (o en el ordenador): se acerca solo con el tiempo
-      simulado = Math.min(1,(t-inicio)/9000); dif = 180*(1-simulado);
-    } else { dif = Math.abs(((rumbo - objetivo + 540) % 360) - 180); }
+    if(sinSensor){ simulado = Math.min(1,(t-inicio)/9000); dif = 180*(1-simulado); }
+    else dif = Math.abs(((rumbo - objetivo + 540) % 360) - 180);
     const cerca = Math.max(0, 1 - dif/180);
-    $("radarBar").style.width = (cerca*100)+"%";
+    const dentro = dif < ZONA;
+    // dentro de la zona se llena; fuera se vacía poco a poco (un temblor no lo estropea)
+    quieto = dentro ? quieto + dt : Math.max(0, quieto - dt*1.5);
+    const prog = Math.min(1, quieto/MANTENER);
+    $("radarBar").style.width = (dentro ? 100*prog : cerca*60)+"%";
+    $("radarBar").style.background = dentro ? "var(--ecto)" : "";
+    $("radar").style.borderColor = dentro ? "var(--ecto)" : "";
+    $("radar").style.background = dentro ? "radial-gradient(circle,#2fd47a 0%,#0f2a20 75%)" : "";
+    $("radarMsg").textContent = dentro ? "¡QUIETO! ¡LO ESTÁS ATRAPANDO!" : (cerca>.6 ? "¡Caliente! Sigue girando despacio…" : "Frío… gira despacio sobre ti mismo");
     const ang = sinSensor ? 0 : ((objetivo - rumbo) * Math.PI/180);
-    const r = 42*(1-cerca);
+    const r = dentro ? 0 : 42*(1-cerca);
     const b=$("blip"); b.style.left = (50+Math.sin(ang)*r)+"%"; b.style.top = (50-Math.cos(ang)*r)+"%";
-    const intervalo = 900 - cerca*820;
-    if(t-ultimo > intervalo){ ultimo=t; tono(600+cerca*700,.07,"sine",.25); if(cerca>.85) vibrar(40); }
-    if(dif < 22){ quieto += 16; if(quieto>1400){ hecho=true; fin(); alEncontrar(AJUSTES.palabraGuantera); } } else quieto=0;
+    const intervalo = dentro ? 90 : 900 - cerca*700;
+    if(t-ultimo > intervalo){ ultimo=t; tono(600+cerca*700,.06,"sine",.25); if(dentro) vibrar(30); }
+    if(prog>=1) encontrado();
   };
   radarRAF = requestAnimationFrame(bucle);
 }
