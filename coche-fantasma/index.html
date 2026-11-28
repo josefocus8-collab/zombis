@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<title>El coche fantasma</title>
+<style>
+:root{--bg:#0b0f14;--panel:#141b24;--ink:#e8f1ef;--dim:#8fa3a8;--ecto:#7dffb0;--ecto2:#2fd47a;--warn:#ffcc4d;--bad:#ff5a5a;--hugo:#ffb347;--german:#5ecbff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body{background:radial-gradient(120% 70% at 50% 0%,#16302a 0%,#0b0f14 60%)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.badge{font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px;background:#ffffff14;letter-spacing:.5px}
+.badge.hugo{color:var(--hugo);border:1px solid var(--hugo)}
+.badge.german{color:var(--german);border:1px solid var(--german)}
+.steps{display:flex;gap:6px}
+.steps i{width:12px;height:12px;border-radius:50%;background:#ffffff22;display:block}
+.steps i.ok{background:var(--ecto);box-shadow:0 0 8px var(--ecto)}
+.steps i.now{background:var(--warn)}
+main{flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:10px 0}
+main>div{margin:auto 0}
+h1{font-size:34px;line-height:1.05;margin:0;text-align:center;color:var(--ecto);text-shadow:0 0 18px #2fd47a88;font-family:Georgia,"Times New Roman",serif;letter-spacing:1px}
+h2{font-size:24px;margin:0;text-align:center;color:var(--ecto)}
+p{font-size:20px;line-height:1.35;margin:0;text-align:center}
+.small{font-size:16px;color:var(--dim)}
+.card{background:var(--panel);border:1px solid #ffffff1a;border-radius:20px;padding:18px}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:20px 16px;font-size:24px;font-weight:800;color:#06140d;background:var(--ecto);box-shadow:0 6px 0 var(--ecto2);cursor:pointer;font-family:inherit}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ecto2)}
+.btn.sec{background:#26323e;color:var(--ink);box-shadow:0 6px 0 #18212a;font-size:19px;padding:15px}
+.btn.hugo{background:var(--hugo);box-shadow:0 6px 0 #b5741f}
+.btn.german{background:var(--german);box-shadow:0 6px 0 #2a86b0}
+.row{display:flex;gap:12px}
+.row>*{flex:1}
+.big{font-size:64px;text-align:center;line-height:1}
+.symbols{display:flex;justify-content:center;gap:14px;font-size:62px;padding:10px 0}
+.symbols span{width:84px;height:84px;display:grid;place-items:center;border-radius:20px;background:#0f2a20;border:2px solid var(--ecto2);box-shadow:inset 0 0 18px #2fd47a55;animation:glow 1.6s ease-in-out infinite alternate}
+.symbols span:nth-child(2){animation-delay:.4s}.symbols span:nth-child(3){animation-delay:.8s}
+@keyframes glow{from{filter:brightness(.8)}to{filter:brightness(1.3)}}
+table.book{width:100%;border-collapse:separate;border-spacing:6px;font-size:28px;text-align:center}
+table.book td{background:#2a1f12;border:1px solid #6b4a22;border-radius:12px;padding:6px 0;color:#ffd9a3}
+table.book td.s{font-size:36px}
+.book-wrap{background:linear-gradient(#3a2a17,#2a1d0f);border:2px solid #7a5527;border-radius:18px;padding:12px;color:#ffe1b0}
+.book-wrap p{color:#ffe1b0}
+.lock{display:flex;flex-direction:column;gap:12px;align-items:center}
+.digits{display:flex;gap:10px;justify-content:center}
+.digits b{width:62px;height:74px;border-radius:14px;background:#0e1319;border:2px solid #ffffff33;display:grid;place-items:center;font-size:40px}
+.digits.wrong b{border-color:var(--bad);animation:shake .4s}
+.digits.right b{border-color:var(--ecto);color:var(--ecto)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:340px}
+.pad button{font-size:30px;font-weight:800;padding:14px 0;border-radius:16px;border:0;background:#26323e;color:var(--ink);font-family:inherit}
+.pad button:active{background:#3a4a5a}
+.pad button.ok{background:var(--ecto);color:#06140d}
+input.txt{width:100%;font-size:26px;padding:14px;border-radius:14px;border:2px solid #ffffff33;background:#0e1319;color:var(--ink);text-align:center;text-transform:uppercase;font-family:inherit}
+.scan{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:1/1;width:100%;max-width:420px;margin:0 auto}
+.scan video{width:100%;height:100%;object-fit:cover;display:block}
+.scan .frame{position:absolute;inset:18%;border:4px solid var(--ecto);border-radius:18px;box-shadow:0 0 0 999px #0008}
+.scan .msg{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-weight:700;color:var(--ecto)}
+.radar{width:min(78vw,340px);aspect-ratio:1;margin:0 auto;border-radius:50%;border:3px solid var(--ecto2);position:relative;background:radial-gradient(circle,#0f2a20 0%,#07120d 70%);overflow:hidden}
+.radar .sweep{position:absolute;inset:0;background:conic-gradient(from 0deg,#2fd47a00 0deg,#2fd47a66 40deg,#2fd47a00 41deg);animation:spin 2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.radar .blip{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--ecto);box-shadow:0 0 20px var(--ecto);transform:translate(-50%,-50%);left:50%;top:50%}
+.meter{height:22px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.meter div{height:100%;width:0;background:linear-gradient(90deg,var(--warn),var(--ecto));transition:width .15s}
+.hint{font-size:17px;color:var(--warn);text-align:center}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.link{background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline;padding:8px;font-family:inherit}
+#mr{position:fixed;inset:0;background:#000;display:none;z-index:5}
+#mr video,#mr canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#mr .hud{position:absolute;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
+#mr .hud .meter{height:26px;border:2px solid #ffffff55}
+#mr .hud .meter div{background:linear-gradient(90deg,#ff5a5a,#ffcc4d)}
+#mr .lbl{font-weight:800;text-shadow:0 2px 6px #000;font-size:18px;text-align:center}
+#mr .fire{position:absolute;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:140px;height:140px;border-radius:50%;border:0;background:radial-gradient(circle,#fff7c2,#ffcc4d 60%,#b88a12);font-size:22px;font-weight:900;color:#3a2a00;box-shadow:0 0 30px #ffcc4daa}
+#mr .fire.on{box-shadow:0 0 60px #fff7c2;transform:translateX(-50%) scale(.95)}
+#mr .arrow{position:absolute;top:50%;font-size:54px;color:var(--warn);text-shadow:0 0 10px #000;display:none}
+.fade{animation:fadein .5s}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ghost-float{animation:float 2.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.flash{animation:flash .6s}
+@keyframes flash{0%{background:#7dffb066}100%{background:transparent}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><span id="badge" class="badge" style="visibility:hidden"></span><div class="steps" id="steps"></div></div>
+  <main id="main"></main>
+  <div class="foot"><button class="link" id="btnHint" style="visibility:hidden">💡 Pista</button><button class="link" id="btnVoice">🔊 Repetir</button><button class="link" id="btnReset">⚙ Reiniciar</button></div>
+</div>
+<div id="mr">
+  <video id="mrVideo" playsinline muted autoplay></video>
+  <canvas id="mrCanvas"></canvas>
+  <div class="hud"><div class="lbl" id="mrLbl">Energía del fantasma</div><div class="meter"><div id="mrBar" style="width:100%"></div></div></div>
+  <div class="arrow" id="arrL" style="left:8px">◀</div><div class="arrow" id="arrR" style="right:8px">▶</div>
+  <button class="fire" id="mrFire">LINTERNA<br>🔦</button>
+</div>
+<script>
+"use strict";
+/* ================= AJUSTES (puedes cambiarlos) ================= */
+const AJUSTES = {
+  codigoPuerta: [2,7,5],          // símbolos 🦇 🔧 🌙 -> 2 7 5
+  simbolosPuerta: ["🦇","🔧","🌙"],
+  pitidos: [3,1,4],               // bocina fantasma -> 314
+  palabraGuantera: "GUANTERA",
+  numeroGerman: 8, numeroHugo: 9, // código final 89
+  duracionFinal: 1                // multiplicador de dificultad del final
+};
+const LIBRO = [["🦇",2],["🔑",4],["🔧",7],["🕯️",1],["🌙",5],["⚙️",3],["🕸️",6],["🐈‍⬛",8],["🔩",9]];
+const QR = {1:"CF-1",2:"CF-2",3:"CF-3",4:"CF-4",5:"CF-5"};
+const LUGAR = {1:"la PUERTA del pabellón",2:"la ESTANTERÍA",3:"la GUANTERA del coche",4:"debajo del ASIENTO DEL CONDUCTOR",5:"el MALETERO"};
+const PRUEBA = /[?&]prueba/.test(location.search);
+
+/* ================= estado ================= */
+const $ = id => document.getElementById(id);
+const main = $("main");
+let S = load() || {rol:null, paso:0, sub:{}, inicio:null};
+function load(){ try{ return JSON.parse(localStorage.getItem("cocheFantasma")||"null"); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem("cocheFantasma", JSON.stringify(S)); }catch(e){} }
+const esHugo = () => S.rol === "hugo";
+const nombre = () => esHugo() ? "Hugo" : "Germán";
+
+/* ================= voz y sonido ================= */
+let ultimaFrase = "";
+let vozES = null;
+function cargarVoces(){
+  const v = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  vozES = v.find(x=>/es[-_]ES/i.test(x.lang)) || v.find(x=>/^es/i.test(x.lang)) || null;
+}
+if (window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged = cargarVoces; }
+function decir(texto, fantasma){
+  ultimaFrase = texto; ultimoFantasma = !!fantasma;
+  if (!window.speechSynthesis) return;
+  try{
+    speechSynthesis.cancel();
+    const partes = texto.split(/(?<=[.!?…])\s+/);
+    partes.forEach(t=>{
+      const u = new SpeechSynthesisUtterance(t.replace(/[🦇🔑🔧🕯️🌙⚙️🕸️🐈‍⬛🔩👻🔦💡]/gu,""));
+      u.lang = "es-ES"; if (vozES) u.voice = vozES;
+      u.pitch = fantasma ? 0.35 : 1; u.rate = fantasma ? 0.8 : 1;
+      speechSynthesis.speak(u);
+    });
+  }catch(e){}
+}
+let ultimoFantasma = false;
+$("btnVoice").onclick = () => decir(ultimaFrase, ultimoFantasma);
+
+let AC = null, dron = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==="suspended") AC.resume(); return AC; }
+function tono(f, dur, tipo, vol, cuando){
+  const ac = audio(); if(!ac) return;
+  const t = ac.currentTime + (cuando||0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo||"sine"; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol||0.25, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur+0.05);
+}
+function sOk(){ tono(660,.15,"triangle",.3); tono(990,.3,"triangle",.3,.12); vibrar([60,40,120]); }
+function sMal(){ tono(160,.35,"sawtooth",.18); vibrar(250); }
+function sMiedo(){ const ac=audio(); if(!ac) return; for(let i=0;i<6;i++) tono(220+Math.random()*60,1.2,"sine",.08,i*.15); tono(90,1.6,"sawtooth",.06); }
+function vibrar(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
+function iniciarDron(){
+  const ac = audio(); if(!ac || dron) return;
+  const o1=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
+  o1.frequency.value=55; o2.frequency.value=82.5; o2.detune.value=12; o1.type="sine"; o2.type="triangle";
+  lfo.frequency.value=0.15; lg.gain.value=0.02; lfo.connect(lg).connect(g.gain);
+  g.gain.value=0.035; o1.connect(g); o2.connect(g); g.connect(ac.destination);
+  o1.start(); o2.start(); lfo.start(); dron={g};
+}
+let wake=null;
+async function pantallaEncendida(){ try{ if('wakeLock' in navigator && !wake){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>wake=null);} }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.rol) pantallaEncendida(); });
+
+/* ================= utilidades de pantalla ================= */
+function pintar(html){ main.innerHTML = '<div class="fade" style="display:flex;flex-direction:column;gap:16px">'+html+'</div>'; main.scrollTop=0; }
+function pasos(){
+  const el = $("steps"); el.innerHTML="";
+  for(let i=1;i<=5;i++){ const d=document.createElement("i"); if(S.paso>i || S.paso>=6) d.className="ok"; else if(S.paso===i) d.className="now"; el.appendChild(d); }
+  const b=$("badge");
+  if(S.rol){ b.style.visibility="visible"; b.className="badge "+S.rol; b.textContent = esHugo() ? "📖 HUGO · Investigador" : "📡 GERMÁN · Cazafantasmas"; }
+  else b.style.visibility="hidden";
+}
+let pistaActual = "";
+function pista(t){ pistaActual=t; $("btnHint").style.visibility = t ? "visible":"hidden"; }
+$("btnHint").onclick = () => { if(pistaActual){ const h=document.createElement("p"); h.className="hint fade"; h.textContent="💡 "+pistaActual; main.firstChild.appendChild(h); decir(pistaActual); } };
+let resetArmado=false;
+$("btnReset").onclick = () => {
+  if(!resetArmado){ resetArmado=true; $("btnReset").textContent="⚠ Pulsa otra vez para borrar"; setTimeout(()=>{resetArmado=false;$("btnReset").textContent="⚙ Reiniciar";},3000); return; }
+  try{ localStorage.removeItem("cocheFantasma"); }catch(e){}
+  S={rol:null,paso:0,sub:{},inicio:null}; resetArmado=false; $("btnReset").textContent="⚙ Reiniciar"; pararCamara(); render();
+};
+
+/* ================= candado numérico ================= */
+function candado(n, correcto, alAcertar, etiqueta){
+  let val=[];
+  const id="lk"+Math.random().toString(36).slice(2,7);
+  const html = `<div class="lock"><p class="small">${etiqueta||"Candado fantasma"}</p><div class="digits" id="${id}">${"<b></b>".repeat(n)}</div>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join("")}<button data-d="x">⌫</button><button data-d="0">0</button><button data-d="ok" class="ok">✔</button></div></div>`;
+  setTimeout(()=>{
+    const box=$(id); if(!box) return;
+    const pad=box.nextElementSibling;
+    const show=()=>{ [...box.children].forEach((b,i)=>b.textContent = val[i]??""); };
+    pad.onclick = e=>{
+      const d=e.target.dataset && e.target.dataset.d; if(!d) return;
+      audio(); box.classList.remove("wrong");
+      if(d==="x") val.pop();
+      else if(d==="ok"){
+        if(val.join("")===correcto.join("")){ box.classList.add("right"); sOk(); setTimeout(alAcertar,600); }
+        else { box.classList.add("wrong"); sMal(); decir("No es correcto. Volved a intentarlo."); setTimeout(()=>{val=[];show();},500); }
+        return;
+      } else if(val.length<n) val.push(Number(d));
+      tono(500+Number(d||0)*30,.06,"square",.08); show();
+      if(val.length===n && d!=="x"){ setTimeout(()=>pad.querySelector('[data-d="ok"]').click(),250); }
+    };
+  },0);
+  return html;
+}
+
+/* ================= escáner de QR ================= */
+let stream=null, scanLoop=null;
+function pararCamara(){
+  if(scanLoop){ cancelAnimationFrame(scanLoop); scanLoop=null; }
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+}
+function pantallaEscanear(paso){
+  pista(`La tarjeta ${paso} está en ${LUGAR[paso]}.`);
+  pintar(`<h2>📷 Busca la tarjeta ${paso}</h2>
+  <p>Está en <b>${LUGAR[paso]}</b>. Apunta con la cámara al código QR.</p>
+  <div class="scan"><video id="scanVideo" playsinline muted></video><div class="frame"></div><div class="msg" id="scanMsg">Buscando…</div></div>
+  <button class="btn sec" id="btnManual">⌨ No lee la tarjeta: escribir el código</button>
+  <div id="manual" style="display:none" class="lock"><input class="txt" id="manualTxt" placeholder="CF-${paso}" maxlength="6" autocomplete="off"><button class="btn" id="manualOk">COMPROBAR</button></div>
+  ${PRUEBA?`<button class="btn sec" id="simScan">(prueba) Simular tarjeta ${paso}</button>`:""}`);
+  $("btnManual").onclick=()=>{ $("manual").style.display="flex"; $("manualTxt").focus(); };
+  $("manualOk").onclick=()=>leido($("manualTxt").value, paso);
+  if(PRUEBA) $("simScan").onclick=()=>leido(QR[paso], paso);
+  arrancarEscaner(paso);
+}
+async function arrancarEscaner(paso){
+  const msg=$("scanMsg"), v=$("scanVideo");
+  if(!("BarcodeDetector" in window)){ msg.textContent="Este móvil no lee QR aquí: escribe el código"; $("manual").style.display="flex"; return; }
+  try{
+    pararCamara();
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});
+    v.srcObject=stream; await v.play();
+    const det = new BarcodeDetector({formats:["qr_code"]});
+    let ocupado=false, last=0;
+    const tick = async (t)=>{
+      if(!stream) return;
+      scanLoop = requestAnimationFrame(tick);
+      if(ocupado || t-last<250) return; last=t; ocupado=true;
+      try{ const r = await det.detect(v); if(r.length){ leido(r[0].rawValue, paso); } }catch(e){}
+      ocupado=false;
+    };
+    scanLoop = requestAnimationFrame(tick);
+  }catch(e){ msg.textContent="Sin permiso de cámara: escribe el código"; $("manual").style.display="flex"; }
+}
+function normaliza(t){ return String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+function leido(texto, paso){
+  const n = normaliza(texto);
+  const m = n.match(/^CF(\d)$/);
+  if(!m){ if($("scanMsg")) $("scanMsg").textContent="Ese no es un código del fantasma"; sMal(); return; }
+  const k = Number(m[1]);
+  if(k !== paso){
+    pararCamara(); sMal();
+    const t = k < paso ? "Esa tarjeta ya la habéis usado. Buscad la siguiente." : "Todavía no… El fantasma aún no está ahí. Buscad primero "+LUGAR[paso]+".";
+    decir(t); if($("scanMsg")) $("scanMsg").textContent=t; setTimeout(()=>pantallaEscanear(paso),2200); return;
+  }
+  pararCamara(); sOk(); S.sub={}; S.escaneado=paso; save(); render();
+}
+
+/* ================= pantallas ================= */
+function render(){
+  pasos(); pista("");
+  if(!S.rol) return pantallaRol();
+  pantallaEncendida();
+  if(S.paso===0) return pantallaIntro();
+  if(S.paso>=6) return pantallaFin();
+  if(S.escaneado!==S.paso) return pantallaEscanear(S.paso);
+  return [null,prueba1,prueba2,prueba3,prueba4,prueba5][S.paso]();
+}
+function avanzar(){ S.paso++; S.sub={}; save(); render(); }
+
+function pantallaRol(){
+  pintar(`<div class="big ghost-float">👻🚗</div><h1>EL COCHE<br>FANTASMA</h1>
+  <p class="small">¿Quién va a usar este móvil?</p>
+  <button class="btn hugo" id="rHugo">📖 HUGO<br><span style="font-size:17px">El Investigador</span></button>
+  <button class="btn german" id="rGerman">📡 GERMÁN<br><span style="font-size:17px">El Cazafantasmas</span></button>
+  <p class="small">Cada móvil tiene un papel distinto. Solo hablando entre vosotros podréis resolverlo.</p>`);
+  $("rHugo").onclick=()=>{ S.rol="hugo"; save(); audio(); render(); };
+  $("rGerman").onclick=()=>{ S.rol="german"; save(); audio(); render(); };
+}
+
+function pantallaIntro(){
+  const historia = "Cuentan que en este taller trabajaba un mecánico llamado Don Tornillo. Una noche desapareció… pero nunca se fue. Ahora su fantasma vive dentro de un coche. Por las noches pita solo, las luces parpadean y las herramientas cambian de sitio. Don Tornillo no es malo: está atrapado y no encuentra la paz. Necesita que alguien recupere las cinco señales que dejó escondidas por el taller.";
+  const mision = esHugo()
+    ? "Hugo, tú eres el Investigador. En tu móvil está el libro secreto de Don Tornillo: sabrás descifrar los mensajes y abrir los candados."
+    : "Germán, tú eres el Cazafantasmas. Tu móvil es un detector de fantasmas: verás y oirás cosas que nadie más puede ver.";
+  pintar(`<div class="big ghost-float">👻</div><h2>La leyenda de Don Tornillo</h2>
+  <div class="card"><p style="text-align:left;font-size:18px">${historia}</p></div>
+  <div class="card" style="border-color:${esHugo()?'var(--hugo)':'var(--german)'}"><p>${mision}</p></div>
+  <p>¡Tenéis que trabajar juntos!</p>
+  <button class="btn" id="go">EMPEZAR LA CAZA</button>`);
+  // Solo el detector de Germán narra la historia completa (para no oír dos voces a la vez)
+  setTimeout(()=>{ if(!esHugo()) decir(historia+" "+mision); else decir(mision); }, 300);
+  $("go").onclick=()=>{ audio(); sMiedo(); iniciarDron(); if(!S.inicio) S.inicio=Date.now(); avanzar(); };
+}
+
+/* ---- Prueba 1: puerta. Germán ve símbolos, Hugo tiene el libro y el candado ---- */
+function prueba1(){
+  if(!esHugo()){
+    pista("Di a Hugo los tres símbolos en el mismo orden: de izquierda a derecha.");
+    pintar(`<h2>📡 ¡Ectoplasma detectado!</h2>
+    <p>El fantasma ha dejado <b>3 símbolos</b> brillando en la puerta. Solo tú puedes verlos.</p>
+    <div class="symbols">${AJUSTES.simbolosPuerta.map(s=>`<span>${s}</span>`).join("")}</div>
+    <p>📢 <b>Díselos a Hugo</b> en este orden. Él sabe qué significan.</p>
+    <button class="btn german" id="hecho">HUGO YA HA ABIERTO EL CANDADO</button>`);
+    decir("¡Ectoplasma detectado! Hay tres símbolos. Díselos a Hugo en orden: murciélago, llave inglesa y luna.");
+    $("hecho").onclick=()=>avanzar();
+  } else {
+    pista("Busca cada símbolo que te diga Germán en el libro y escribe su número.");
+    pintar(`<h2>📖 El libro de Don Tornillo</h2>
+    <div class="book-wrap"><p style="font-size:17px">Cada símbolo fantasma esconde un número:</p>
+    <table class="book">${filasLibro()}</table></div>
+    <p>Pregunta a Germán qué <b>3 símbolos</b> ve en su detector.</p>
+    ${candado(3, AJUSTES.codigoPuerta, ()=>{
+      decir("¡Candado abierto! Una voz susurra: mis herramientas… mis herramientas… Id a la estantería.", true);
+      pintar(`<div class="big">🔓</div><h2>¡Abierto!</h2><p>Una voz susurra: <i>“mis herramientas… mis herramientas…”</i></p><p>Id juntos a <b>la ESTANTERÍA</b>.</p><button class="btn hugo" id="sig">ESCANEAR LA TARJETA 2</button>`);
+      $("sig").onclick=()=>avanzar();
+    })}`);
+  }
+}
+function filasLibro(){
+  let h=""; for(let i=0;i<LIBRO.length;i+=3){ h+="<tr>"+LIBRO.slice(i,i+3).map(([s,n])=>`<td><span class="s" style="font-size:34px">${s}</span> = <b>${n}</b></td>`).join("")+"</tr>"; } return h;
+}
+
+/* ---- Prueba 2: estantería. Germán busca con el radar girando; Hugo confirma la palabra ---- */
+function prueba2(){
+  if(!esHugo()){
+    pista("Gira despacio sobre ti mismo con el móvil delante. Cuando pite muy rápido, quédate quieto.");
+    pintar(`<h2>📡 Radar de fantasmas</h2>
+    <p>Gira <b>despacio</b> sobre ti mismo. Cuando el radar pite muy rápido, <b>quédate quieto</b>.</p>
+    <div class="radar" id="radar"><div class="sweep"></div><div class="blip" id="blip"></div></div>
+    <div class="meter"><div id="radarBar"></div></div>
+    <div id="radarRes"></div>`);
+    decir("Radar activado. Gira despacio sobre ti mismo hasta que pite muy rápido. Entonces, quédate quieto.");
+    radarFantasma(palabra=>{
+      sMiedo();
+      $("radarRes").innerHTML = `<div class="card fade" style="border-color:var(--ecto)"><p>El fantasma ha escrito en el aire:</p><p style="font-size:40px;font-weight:900;letter-spacing:3px;color:var(--ecto)">${palabra}</p><p>📢 Díselo a Hugo.</p></div><button class="btn german" id="hecho">HUGO LO HA COMPROBADO</button>`;
+      decir("El fantasma ha escrito una palabra: "+palabra+". Díselo a Hugo.", false);
+      $("hecho").onclick=()=>avanzar();
+    });
+  } else {
+    pista("Es una parte del coche, delante del asiento del copiloto, donde se guardan papeles.");
+    pintar(`<h2>📖 Página 13 del libro</h2>
+    <div class="book-wrap"><p style="text-align:left;font-size:19px"><i>“Si me buscáis, mirad donde guardo los papeles del coche: delante de quien no conduce, con una tapa que se abre hacia abajo.”</i><br><br>— Don Tornillo</p></div>
+    <p>Germán está buscando una palabra con su radar. Cuando os la diga, <b>escríbela</b> para comprobarla:</p>
+    <input class="txt" id="pal" maxlength="12" autocomplete="off" placeholder="PALABRA">
+    <button class="btn hugo" id="comp">COMPROBAR</button><div id="res"></div>`);
+    $("comp").onclick=()=>{
+      const v=normaliza($("pal").value);
+      if(v===normaliza(AJUSTES.palabraGuantera)){
+        sOk(); decir("¡Correcto! El fantasma esconde algo en la guantera. Pedid a un adulto que os ayude a abrirla.", true);
+        $("res").innerHTML=`<div class="card fade"><p>✅ ¡Coincide con el libro!</p><p>Abrid la <b>GUANTERA</b> del coche (con un adulto).</p></div><button class="btn hugo" id="sig">ESCANEAR LA TARJETA 3</button>`;
+        $("sig").onclick=()=>avanzar();
+      } else { sMal(); decir("Esa palabra no coincide con el libro."); $("res").innerHTML=`<p class="hint">Esa palabra no coincide con el libro.</p>`; }
+    };
+  }
+}
+let radarRAF=null;
+function radarFantasma(alEncontrar){
+  const objetivo = Math.random()*360;
+  let rumbo=null, ultimo=0, quieto=0, hecho=false, sinSensor=true, simulado=0;
+  const onOri = e => { if(e.alpha!=null){ rumbo = e.alpha; sinSensor=false; } };
+  window.addEventListener("deviceorientationabsolute", onOri);
+  window.addEventListener("deviceorientation", onOri);
+  const fin = () => { window.removeEventListener("deviceorientationabsolute", onOri); window.removeEventListener("deviceorientation", onOri); cancelAnimationFrame(radarRAF); };
+  const inicio = performance.now();
+  const bucle = t => {
+    if(!$("radar")){ fin(); return; }
+    radarRAF = requestAnimationFrame(bucle);
+    if(hecho) return;
+    let dif;
+    if(sinSensor){ // sin brújula (o en el ordenador): se acerca solo con el tiempo
+      simulado = Math.min(1,(t-inicio)/9000); dif = 180*(1-simulado);
+    } else { dif = Math.abs(((rumbo - objetivo + 540) % 360) - 180); }
+    const cerca = Math.max(0, 1 - dif/180);
+    $("radarBar").style.width = (cerca*100)+"%";
+    const ang = sinSensor ? 0 : ((objetivo - rumbo) * Math.PI/180);
+    const r = 42*(1-cerca);
+    const b=$("blip"); b.style.left = (50+Math.sin(ang)*r)+"%"; b.style.top = (50-Math.cos(ang)*r)+"%";
+    const intervalo = 900 - cerca*820;
+    if(t-ultimo > intervalo){ ultimo=t; tono(600+cerca*700,.07,"sine",.25); if(cerca>.85) vibrar(40); }
+    if(dif < 22){ quieto += 16; if(quieto>1400){ hecho=true; fin(); alEncontrar(AJUSTES.palabraGuantera); } } else quieto=0;
+  };
+  radarRAF = requestAnimationFrame(bucle);
+}
+
+/* ---- Prueba 3: guantera. Germán oye la bocina fantasma; Hugo abre el candado ---- */
+function prueba3(){
+  if(!esHugo()){
+    pista("Cuenta los pitidos de cada grupo. Entre grupo y grupo hay un silencio.");
+    pintar(`<h2>📡 La bocina fantasma</h2>
+    <p>El coche está pitando él solo… Pulsa el botón y <b>cuenta los pitidos</b> de cada grupo.</p>
+    <div class="big ghost-float">📯</div>
+    <button class="btn german" id="oir">🔊 ESCUCHAR LA BOCINA</button>
+    <p>📢 Di a Hugo cuántos pitidos hay en cada grupo.</p>
+    <button class="btn sec" id="hecho">HUGO YA HA ABIERTO EL CANDADO</button>`);
+    decir("El coche está pitando él solo. Pulsa el botón y cuenta los pitidos de cada grupo.");
+    $("oir").onclick=()=>{ speechSynthesis && speechSynthesis.cancel(); bocina(AJUSTES.pitidos); };
+    $("hecho").onclick=()=>avanzar();
+  } else {
+    pista("Cada grupo de pitidos es una cifra. Escribidlas en orden.");
+    pintar(`<h2>📖 Página 27 del libro</h2>
+    <div class="book-wrap"><p style="text-align:left;font-size:19px"><i>“Mi coche habla con la bocina. Cada grupo de pitidos es un número. Escuchadlo bien.”</i></p></div>
+    <p>Germán puede oír la bocina fantasma. Escribe los <b>3 números</b> que te diga.</p>
+    ${candado(3, AJUSTES.pitidos, ()=>{
+      decir("¡Abierto! Don Tornillo siempre se sentaba en el mismo sitio. Mirad debajo del asiento del conductor.", true);
+      pintar(`<div class="big">🔓</div><h2>¡Abierto!</h2><p><i>“Siempre me sentaba en el mismo sitio…”</i></p><p>Mirad <b>debajo del ASIENTO DEL CONDUCTOR</b>.</p><button class="btn hugo" id="sig">ESCANEAR LA TARJETA 4</button>`);
+      $("sig").onclick=()=>avanzar();
+    })}`);
+  }
+}
+function bocina(grupos){
+  const ac=audio(); if(!ac) return; let t=0.2;
+  grupos.forEach(n=>{ for(let i=0;i<n;i++){ tono(392,.28,"square",.18,t); tono(494,.28,"square",.12,t); t+=.5; } t+=1.1; });
+  vibrar(grupos.flatMap(n=>[...Array(n)].flatMap(()=>[280,220]).concat([0,900])));
+}
+
+/* ---- Prueba 4: asiento. Cada uno consigue un número; juntos abren el candado final ---- */
+const MULTI = [[6,4],[7,3],[5,8]];
+function prueba4(){
+  if(!S.sub.tengo){
+    if(!esHugo()){
+      const i = S.sub.i||0;
+      if(i>=MULTI.length){ S.sub.tengo=true; save(); return prueba4(); }
+      const [a,b]=MULTI[i];
+      pista(`${a} × ${b} es sumar ${b} veces el ${a}.`);
+      pintar(`<h2>📡 El código de las tuercas</h2><p>El fantasma ha dejado tuercas encantadas. Resuelve <b>${i+1} de ${MULTI.length}</b>:</p>
+      <p style="font-size:54px;font-weight:900">${a} × ${b} = ?</p>
+      ${candado(String(a*b).length, String(a*b).split("").map(Number), ()=>{ S.sub.i=i+1; save(); prueba4(); }, "Escribe el resultado")}`);
+      decir(`¿Cuánto es ${a} por ${b}?`);
+    } else {
+      pista("Primero cuenta todas las ruedas: 3 coches por 5 ruedas. Luego resta las robadas.");
+      pintar(`<h2>📖 El acertijo de Don Tornillo</h2>
+      <div class="book-wrap"><p style="text-align:left;font-size:19px"><i>“Tenía 3 coches. Cada coche tenía 4 ruedas y 1 rueda de repuesto en el maletero. Una noche me robaron 6 ruedas. ¿Cuántas ruedas me quedan?”</i></p></div>
+      ${candado(1, [AJUSTES.numeroHugo], ()=>{ S.sub.tengo=true; save(); prueba4(); }, "Tu respuesta")}`);
+    }
+    return;
+  }
+  const mio = esHugo()?AJUSTES.numeroHugo:AJUSTES.numeroGerman;
+  pista("Primero va el número de Germán y después el de Hugo.");
+  pintar(`<h2>✨ ¡Número mágico conseguido!</h2>
+  <div class="big">${mio}</div>
+  <p>Tu número es el <b>${mio}</b>. ${esHugo()?"Germán":"Hugo"} tiene otro número.</p>
+  <p>Juntadlos: <b>primero el de Germán</b>, después el de Hugo.</p>
+  ${candado(2, [AJUSTES.numeroGerman, AJUSTES.numeroHugo], ()=>{
+    sMiedo(); decir("¡Lo habéis encontrado! El corazón del fantasma late dentro del maletero. Abridlo con un adulto… si os atrevéis.", true);
+    pintar(`<div class="big ghost-float">💚</div><h2>¡El corazón del fantasma!</h2><p>Late dentro del <b>MALETERO</b>…</p><p>Abridlo con un adulto… si os atrevéis.</p><button class="btn" id="sig">ESCANEAR LA TARJETA 5</button>`);
+    $("sig").onclick=()=>avanzar();
+  }, "Candado final")}`);
+  decir(`Tu número mágico es el ${mio}. Juntadlo con el de ${esHugo()?"Germán":"Hugo"}: primero el de Germán y después el de Hugo.`);
+}
+
+/* ---- Prueba 5: maletero. Final en realidad mixta con la cámara ---- */
+function prueba5(){
+  pista("Mueve el móvil hasta que el fantasma quede en el centro y mantén pulsada la linterna.");
+  pintar(`<div class="big ghost-float">👻</div><h2>¡Don Tornillo aparece!</h2>
+  <p>Su fantasma ha salido del coche y vuela por el taller. Hay que <b>iluminarlo con la linterna mágica</b> para que encuentre la paz.</p>
+  <p>Mueve el móvil hasta tenerlo en el centro y <b>mantén pulsada la linterna</b>.</p>
+  <p class="small">Contad juntos 3, 2, 1… ¡y empezad a la vez!</p>
+  <button class="btn" id="go">ENCENDER LA CÁMARA 👻</button>`);
+  decir("¡Don Tornillo ha salido del coche! Iluminadlo con la linterna mágica para que encuentre la paz. Contad juntos tres, dos, uno, y empezad a la vez.", true);
+  $("go").onclick=()=>finalMR();
+}
+async function finalMR(){
+  const mr=$("mr"), v=$("mrVideo"), cv=$("mrCanvas"), ctx=cv.getContext("2d");
+  mr.style.display="block";
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}); v.srcObject=stream; await v.play(); }
+  catch(e){ v.style.display="none"; mr.style.background="radial-gradient(circle,#1b2a24,#000)"; }
+  iniciarDron(); sMiedo();
+  let yaw=null, pitch=0, baseYaw=null; let tieneSensor=false;
+  const onOri = e => { if(e.alpha==null) return; tieneSensor=true; yaw = e.alpha; pitch = (e.beta||90) - 90; if(baseYaw===null) baseYaw=yaw; };
+  window.addEventListener("deviceorientation", onOri);
+  // fantasma en coordenadas de mundo (grados)
+  const G = {yaw:0, pitch:0, vida:100, fase:1, t:0};
+  let pulsando=false, simYaw=0, simPitch=0;
+  const fire=$("mrFire");
+  const on = e=>{ e.preventDefault(); pulsando=true; fire.classList.add("on"); audio(); };
+  const off = e=>{ e.preventDefault(); pulsando=false; fire.classList.remove("on"); };
+  fire.addEventListener("pointerdown", on); fire.addEventListener("pointerup", off); fire.addEventListener("pointerleave", off); fire.addEventListener("pointercancel", off);
+  // en el ordenador (?prueba): flechas para mover la vista
+  const teclas = {}; const kd=e=>teclas[e.key]=true, ku=e=>teclas[e.key]=false;
+  window.addEventListener("keydown",kd); window.addEventListener("keyup",ku);
+  let last=performance.now(), ultimoZumbido=0, decidoFase=0;
+  const fases = {1:"¡Te veo! ¡Mantén la luz!",2:"¡Se está escapando! ¡Síguelo!",3:"¡Ya casi! ¡No le sueltes!"};
+  decir("¡Ahí está! ¡Iluminadlo!", false);
+  const bucle = t => {
+    if(mr.style.display==="none") return;
+    requestAnimationFrame(bucle);
+    const dt = Math.min(.05,(t-last)/1000); last=t; G.t+=dt;
+    const W = cv.width = innerWidth*devicePixelRatio, H = cv.height = innerHeight*devicePixelRatio;
+    // vista actual
+    if(teclas.ArrowLeft) simYaw+=60*dt; if(teclas.ArrowRight) simYaw-=60*dt; if(teclas.ArrowUp) simPitch+=40*dt; if(teclas.ArrowDown) simPitch-=40*dt;
+    if(PRUEBA && teclas.a){ simYaw=G.yaw; simPitch=G.pitch; }
+    const vy = tieneSensor ? ((yaw-baseYaw+540)%360-180) : simYaw;
+    const vp = tieneSensor ? pitch : simPitch;
+    // movimiento del fantasma: cada fase más rápido y más lejos
+    const vel = (0.35 + G.fase*0.25) * AJUSTES.duracionFinal;
+    const amp = 25 + G.fase*22;
+    G.yaw = Math.sin(G.t*vel)*amp + Math.sin(G.t*vel*2.3)*10;
+    G.pitch = Math.sin(G.t*vel*1.3)*12 + 8;
+    // posición en pantalla
+    const fov = 60; const ppd = W/fov;
+    let dy = ((G.yaw - vy + 540)%360)-180;
+    const y = H/2 - (G.pitch - vp)*ppd;
+    const sx = W/2 - dy*ppd; // girar a la izquierda (alpha crece) mueve el mundo a la derecha
+    const gx = sx, gy = y;
+    ctx.clearRect(0,0,W,H);
+    // linterna
+    if(pulsando){ const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.35); g.addColorStop(0,"rgba(255,250,200,.55)"); g.addColorStop(1,"rgba(255,250,200,0)"); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
+    // fantasma
+    const tam = W*.32*(1+.08*Math.sin(G.t*3));
+    const dentro = Math.hypot(gx-W/2, gy-H/2) < tam*.55;
+    dibujaFantasma(ctx, gx, gy, tam, G.vida, pulsando&&dentro, G.t);
+    // mira
+    ctx.strokeStyle = dentro ? "#7dffb0" : "#ffffffcc"; ctx.lineWidth = 4*devicePixelRatio;
+    ctx.beginPath(); ctx.arc(W/2,H/2,28*devicePixelRatio,0,Math.PI*2); ctx.stroke();
+    // flechas guía
+    $("arrL").style.display = (gx < -tam*.3) ? "block":"none";
+    $("arrR").style.display = (gx > W+tam*.3) ? "block":"none";
+    // daño
+    if(pulsando && dentro){
+      G.vida -= dt*(9 - G.fase*1.2);
+      if(t-ultimoZumbido>120){ ultimoZumbido=t; tono(300+Math.random()*200,.1,"sawtooth",.06); vibrar(30); }
+    }
+    const fase = G.vida>66?1:G.vida>33?2:3;
+    if(fase!==G.fase || decidoFase===0){ G.fase=fase; decidoFase=1; $("mrLbl").textContent = fases[fase]; if(fase>1){ sMiedo(); decir(fases[fase]); } }
+    $("mrBar").style.width = Math.max(0,G.vida)+"%";
+    if(G.vida<=0){
+      mr.style.display="none"; window.removeEventListener("deviceorientation", onOri);
+      window.removeEventListener("keydown",kd); window.removeEventListener("keyup",ku);
+      pararCamara(); avanzar();
+    }
+  };
+  requestAnimationFrame(bucle);
+}
+function dibujaFantasma(ctx,x,y,s,vida,quema,t){
+  ctx.save(); ctx.translate(x,y);
+  const alfa = .55 + .4*(vida/100);
+  ctx.globalAlpha = alfa;
+  // halo
+  const h = ctx.createRadialGradient(0,0,s*.1,0,0,s*.9); h.addColorStop(0, quema?"rgba(255,255,200,.6)":"rgba(125,255,176,.45)"); h.addColorStop(1,"rgba(125,255,176,0)");
+  ctx.fillStyle=h; ctx.beginPath(); ctx.arc(0,0,s*.9,0,Math.PI*2); ctx.fill();
+  // cuerpo
+  ctx.fillStyle = quema ? "#fffbe0" : "#d9fff0";
+  ctx.beginPath(); ctx.moveTo(-s*.32,s*.1); ctx.arc(0,-s*.05,s*.32,Math.PI,0);
+  ctx.lineTo(s*.32,s*.38);
+  for(let i=0;i<5;i++){ const xx = s*.32 - (i+1)*s*.128; ctx.quadraticCurveTo(xx+s*.064, s*(.38 + .1*Math.sin(t*6+i)), xx, s*.38); }
+  ctx.closePath(); ctx.fill();
+  // gorra de mecánico
+  ctx.fillStyle="#2f5d8a"; ctx.beginPath(); ctx.ellipse(0,-s*.3,s*.27,s*.1,0,Math.PI,0); ctx.fill(); ctx.fillRect(-s*.05,-s*.31,s*.36,s*.05);
+  // ojos y boca
+  ctx.fillStyle="#0b0f14";
+  const parp = (Math.sin(t*1.7)>.97)?.2:1;
+  ctx.beginPath(); ctx.ellipse(-s*.11,-s*.06,s*.05,s*.07*parp,0,0,Math.PI*2); ctx.ellipse(s*.11,-s*.06,s*.05,s*.07*parp,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,s*.1,s*.07,s*(quema?.04:.08),0,0,Math.PI*2); ctx.fill();
+  // llave inglesa
+  ctx.strokeStyle="#9fb0b8"; ctx.lineWidth=s*.04; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(s*.3,s*.05); ctx.lineTo(s*.48,-s*.12); ctx.stroke();
+  ctx.restore();
+}
+
+function pantallaFin(){
+  pararCamara();
+  const min = S.inicio ? Math.max(1,Math.round((Date.now()-S.inicio)/60000)) : null;
+  pista("");
+  pintar(`<div class="big ghost-float">😇</div><h1>¡DON TORNILLO<br>DESCANSA EN PAZ!</h1>
+  <div class="card"><p>“Gracias, chicos. Llevaba años atrapado en este coche. Ahora por fin puedo irme tranquilo… ¡Cuidad bien de este taller!”</p></div>
+  <div class="card" style="border-color:var(--warn)"><p style="font-size:26px">🏅 <b>Germán y Hugo</b></p><p>Cazafantasmas Oficiales del Taller</p>${min?`<p class="small">Misión completada en ${min} minutos</p>`:""}</div>
+  <button class="btn sec" id="otra">Volver a jugar</button>`);
+  decir("Gracias, chicos. Llevaba años atrapado en este coche. Ahora por fin puedo irme tranquilo. ¡Cuidad bien de este taller!", true);
+  setTimeout(()=>{ sOk(); }, 500);
+  $("otra").onclick=()=>{ $("btnReset").click(); $("btnReset").click(); };
+}
+
+render();
+</script>
+</body>
+</html>
